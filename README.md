@@ -10,6 +10,10 @@ projects, allowing AI agents in IntelliJ IDEA, Android Studio, and other JetBrai
 to search your codebase. Configure the Node.js path and SpannerCG installation directory
 once. The plugin uses a local SQLite index and does not bundle SpannerCG.
 
+In Settings > Tools > SpannerCG MCP, **Auto-detect** finds Node.js and the global
+npm installation of SpannerCG. Installations made with `npm install --prefix` in
+another directory can be entered manually. Use **Check Paths** to verify versions.
+
 MCP settings files may contain line comments, block comments, and trailing commas.
 Updates retain existing comments and create a `.spannercg-backup` of the previous file.
 

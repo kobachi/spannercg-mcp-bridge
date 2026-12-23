@@ -16,6 +16,7 @@ import com.intellij.openapi.ui.TextFieldWithBrowseButton
 import com.intellij.ui.TitledSeparator
 import com.intellij.util.ui.FormBuilder
 import dev.kobachi.jetbrains.spannercg.core.Toolchain.Companion.resolve
+import dev.kobachi.jetbrains.spannercg.core.ToolchainDetector
 
 /** Provides the Settings > Tools > SpannerCG MCP configuration page. */
 class BridgeConfigurable : Configurable {
@@ -43,10 +44,13 @@ class BridgeConfigurable : Configurable {
 		spannercg = TextFieldWithBrowseButton().also {
 			it.addBrowseFolderListener(null, FileChooserDescriptorFactory.singleFileOrDir())
 		}
+		val detect = JButton("Auto-detect")
+		detect.addActionListener { detect(detect) }
 		val check = JButton("Check Paths")
 		check.addActionListener { check() }
 		checkResult = JLabel()
 		val checkRow = JPanel(FlowLayout(FlowLayout.LEADING, 4, 0))
+		checkRow.add(detect)
 		checkRow.add(check)
 		checkRow.add(checkResult)
 		autoIndex = JCheckBox("Create the index automatically when a project without one is opened")
@@ -57,7 +61,7 @@ class BridgeConfigurable : Configurable {
 			.addLabeledComponent("Node.js path:", node)
 			.addTooltip("The path printed by: which node (Windows: where node)")
 			.addLabeledComponent("SpannerCG directory:", spannercg)
-			.addTooltip("The directory passed to npm install --prefix, such as ~/tools/spannercg")
+			.addTooltip("The directory passed to npm install --prefix, such as ~/tools/spannercg, or the package directory")
 			.addComponent(checkRow)
 			.addComponent(TitledSeparator("Indexing"))
 			.addComponent(autoIndex)
@@ -77,6 +81,53 @@ class BridgeConfigurable : Configurable {
 			.panel
 		reset()
 		return panel
+	}
+
+	/** Detects installed paths without overwriting edits made while detection is running. */
+	private fun detect(button: JButton) {
+		val nodeField = node
+		val spannercgField = spannercg
+		val nodeBefore = nodeField.text
+		val spannercgBefore = spannercgField.text
+		val target = checkResult
+		button.isEnabled = false
+		target.text = "Detecting..."
+		ApplicationManager.getApplication().executeOnPooledThread {
+			val result = try {
+				ToolchainDetector().detect()
+			} catch (_: InterruptedException) {
+				Thread.currentThread().interrupt()
+				ToolchainDetector.Result(null, null, listOf("Detection interrupted."))
+			}
+			ApplicationManager.getApplication().invokeLater({
+				val errors = result.errors.toMutableList()
+				if (result.node != null) {
+					// Keep any manual edit made while the command was running.
+					if (nodeField.text == nodeBefore) {
+						// Fill the detected Node.js path when the field is unchanged.
+						nodeField.text = result.node.toString()
+					} else {
+						errors.add("Node.js field changed during detection.")
+					}
+				}
+				if (result.spannercg != null) {
+					// Keep any manual edit made while the command was running.
+					if (spannercgField.text == spannercgBefore) {
+						// Fill the detected package path when the field is unchanged.
+						spannercgField.text = result.spannercg.toString()
+					} else {
+						errors.add("SpannerCG field changed during detection.")
+					}
+				}
+				target.text = if (errors.isEmpty()) {
+					// Ask the user to verify detected versions separately.
+					"Paths detected. Use Check Paths to verify them."
+				} else {
+					errors.joinToString(" ")
+				}
+				button.isEnabled = true
+			}, ModalityState.any())
+		}
 	}
 
 	/** Validates the configured executable paths asynchronously. */
