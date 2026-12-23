@@ -1,0 +1,34 @@
+<idea-plugin>
+    <id>dev.kobachi.jetbrains.spannercg-mcp-bridge</id>
+    <name>SpannerCG MCP Bridge (Unofficial)</name>
+    <vendor>kobachi</vendor>
+    <description><![CDATA[
+      Makes SpannerCG available as an MCP server for your open projects, so AI agents in IntelliJ IDEA, Android Studio, and other JetBrains IDEs can search your codebase.
+      Configure the Node.js path and SpannerCG installation directory once. Uses a local SQLite index only.
+      <br><br><b>Note:</b> Google offers two Spanner Code Graph products: <i>Spanner Omni</i> (which has a free tier restricted to non-commercial use) and <i>SpannerCG</i> (installed locally). This plugin only connects your IDE's AI features to a locally installed SpannerCG instance—it does not bundle SpannerCG, and you must install it separately.
+      <br><br>Not affiliated with Google or JetBrains.
+    ]]></description>
+    <idea-version since-build="263"/>
+    <depends>com.intellij.modules.platform</depends>
+    <depends optional="true" config-file="META-INF/spannercg-mcp-bridge.xml">com.intellij.mcpServer</depends>
+
+    <extensions defaultExtensionNs="com.intellij">
+        <applicationService serviceImplementation="dev.kobachi.jetbrains.spannercg.ide.BridgeSettings"/>
+        <applicationConfigurable groupId="tools" id="dev.kobachi.jetbrains.spannercg-mcp-bridge.settings" displayName="SpannerCG MCP"
+                                 instance="dev.kobachi.jetbrains.spannercg.ide.BridgeConfigurable"/>
+        <notificationGroup id="SpannerCG MCP Bridge" displayType="BALLOON"/>
+        <postStartupActivity implementation="dev.kobachi.jetbrains.spannercg.ide.ProjectOpened"/>
+    </extensions>
+
+    <applicationListeners>
+        <listener class="dev.kobachi.jetbrains.spannercg.ide.StartupListener" topic="com.intellij.ide.AppLifecycleListener"/>
+        <listener class="dev.kobachi.jetbrains.spannercg.ide.ProjectClosing" topic="com.intellij.openapi.project.ProjectManagerListener"/>
+    </applicationListeners>
+
+    <actions>
+        <action id="local.spannercg.mcp-bridge.index" class="dev.kobachi.jetbrains.spannercg.ide.IndexAction"
+                text="SpannerCG: Create or Update Index">
+            <add-to-group group-id="ToolsMenu" anchor="last"/>
+        </action>
+    </actions>
+</idea-plugin>

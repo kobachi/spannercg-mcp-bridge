@@ -1,0 +1,11 @@
+[versions]
+junit = "4.13.2"
+kotlinxSerialization = "1.9.0"
+mcpSdk = "0.12.0"
+mcpserver = "262.12573.58"
+
+[libraries]
+junit = { module = "junit:junit", version.ref = "junit" }
+kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json-jvm", version.ref = "kotlinxSerialization" }
+mcp-sdk = { module = "io.modelcontextprotocol:kotlin-sdk-jvm", version.ref = "mcpSdk" }
+mcpserver = { module = "com.jetbrains.intellij.mcpserver:mcpserver", version.ref = "mcpserver" }
