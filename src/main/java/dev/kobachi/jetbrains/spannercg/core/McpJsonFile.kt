@@ -4,9 +4,6 @@ import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
-import kotlinx.serialization.ExperimentalSerializationApi
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
@@ -18,13 +15,6 @@ import kotlinx.serialization.json.put
 object McpJsonFile {
 	/** JSON key used for this plugin's server entry. */
 	const val NAME = "spannercg"
-
-	/** Formatter used for persisted configuration files. */
-	@OptIn(ExperimentalSerializationApi::class)
-	private val JSON = Json {
-		prettyPrint = true
-		prettyPrintIndent = "  "
-	}
 
 	/** Registers the HTTP server and returns whether the file changed. */
 	@Throws(IOException::class)
@@ -58,7 +48,8 @@ object McpJsonFile {
 	/** Applies a change to one MCP server entry and reports whether the file changed. */
 	@Throws(IOException::class)
 	private fun edit(file: Path, key: String, change: (JsonObject) -> JsonObject): Boolean {
-		val root = read(file)
+		val document = read(file)
+		val root = document.root
 		val servers = if (key in root) {
 			// Preserve the existing server section when it has the expected shape.
 			servers(file, root, key)
@@ -82,7 +73,7 @@ object McpJsonFile {
 		}
 		val updatedServers = servers.toMutableMap().apply { put(NAME, after) }
 		val updatedRoot = root.toMutableMap().apply { put(key, JsonObject(updatedServers)) }
-		write(file, JsonObject(updatedRoot))
+		write(file, document.update(JsonObject(updatedRoot)))
 		return true
 	}
 
@@ -90,11 +81,12 @@ object McpJsonFile {
 	@JvmOverloads
 	@Throws(IOException::class)
 	fun unregister(file: Path, key: String = "mcpServers"): Boolean {
-		if (!Files.exists(file)) {
-			// Nothing can be removed when the settings file does not exist.
+		if (!Files.exists(file) || !Files.isReadable(file) || !Files.isWritable(file)) {
+			// Nothing can be removed when the settings file is unavailable for editing.
 			return false
 		}
-		val root = read(file)
+		val document = read(file)
+		val root = document.root
 		if (key !in root) {
 			// Report no change when the target section or entry is absent.
 			return false
@@ -106,7 +98,7 @@ object McpJsonFile {
 		}
 		val updatedServers = servers.toMutableMap().apply { remove(NAME) }
 		val updatedRoot = root.toMutableMap().apply { put(key, JsonObject(updatedServers)) }
-		write(file, JsonObject(updatedRoot))
+		write(file, document.update(JsonObject(updatedRoot)))
 		return true
 	}
 
@@ -146,23 +138,16 @@ object McpJsonFile {
 
 	/** Reads a configuration file or returns an empty object when it is absent. */
 	@Throws(IOException::class)
-	private fun read(file: Path): JsonObject {
+	private fun read(file: Path): JsoncDocument {
 		if (!Files.exists(file)) {
 			// Treat a missing settings file as an empty configuration.
-			return buildJsonObject {}
+			return JsoncDocument.parse("{}")
 		}
 		val text = Files.readString(file)
-		if (text.isBlank()) {
-			// Treat an empty settings file as an empty configuration.
-			return buildJsonObject {}
-		}
 		try {
-			return when (val parsed = JSON.parseToJsonElement(text)) {
-				is JsonObject -> parsed
-				else -> throw IOException(
-					"Unexpected format in this MCP settings file, so it was left unchanged: $file"
-				)
-			}
+			return JsoncDocument.parse(text)
+		} catch (e: IOException) {
+			throw IOException("Cannot read this MCP settings file, so it was left unchanged: $file", e)
 		} catch (e: RuntimeException) {
 			throw IOException("Cannot read this MCP settings file, so it was left unchanged: $file", e)
 		}
@@ -170,7 +155,7 @@ object McpJsonFile {
 
 	/** Writes a configuration file through a temporary file. */
 	@Throws(IOException::class)
-	private fun write(file: Path, root: JsonObject) {
+	private fun write(file: Path, text: String) {
 		var target = file
 		Files.createDirectories(target.parent)
 		if (Files.isSymbolicLink(target)) {
@@ -188,7 +173,7 @@ object McpJsonFile {
 		}
 		val tmp = Files.createTempFile(target.parent, "mcp", ".tmp")
 		try {
-			Files.writeString(tmp, JSON.encodeToString(JsonElement.serializer(), root) + "\n")
+			Files.writeString(tmp, text)
 			Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING)
 		} finally {
 			Files.deleteIfExists(tmp)

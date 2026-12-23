@@ -10,6 +10,9 @@ projects, allowing AI agents in IntelliJ IDEA, Android Studio, and other JetBrai
 to search your codebase. Configure the Node.js path and SpannerCG installation directory
 once. The plugin uses a local SQLite index and does not bundle SpannerCG.
 
+MCP settings files may contain line comments, block comments, and trailing commas.
+Updates retain existing comments and create a `.spannercg-backup` of the previous file.
+
 ## Supported environments
 
 The plugin is developed against the 2026.2.3 platform using the

@@ -39,9 +39,11 @@ internal enum class AgentTarget(val label: String) {
 			STUDIO -> Path.of(PathManager.getConfigPath(), "mcp.json")
 			AIR -> home.resolve(".jetbrains").resolve("mcp").resolve("mcp.json")
 			COPILOT -> {
+				val windows = System.getProperty("os.name").startsWith("Windows")
 				val local = System.getenv("LOCALAPPDATA")
-				val base = if (System.getProperty("os.name").startsWith("Windows") && local != null) {
-					Path.of(local)
+				val base = if (windows) {
+					// Use the Copilot-specific Windows data directory instead of the Unix configuration directory.
+					local?.let(Path::of) ?: home.resolve("AppData").resolve("Local")
 				} else {
 					home.resolve(".config")
 				}
