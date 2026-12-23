@@ -12,8 +12,8 @@ once. The plugin uses a local SQLite index and does not bundle SpannerCG.
 
 ## Supported environments
 
-The plugin is developed against IntelliJ IDEA 2026.3 using the
-`intellijIdea("2026.3")` target provided by the IntelliJ Platform Gradle Plugin.
+The plugin is developed against the 2026.2.3 platform using the
+`intellijIdea("2026.2.3")` target provided by the IntelliJ Platform Gradle Plugin.
 The IntelliJ Platform Gradle Plugin provides separate target helpers for products such
 as Android Studio, but this project does not explicitly target or verify those products.
 
@@ -63,7 +63,7 @@ It applies three Gradle plugins:
 The `intellijPlatform` dependencies block selects the IDE to compile against:
 
 ```kotlin
-intellijIdea("2026.3")
+intellijIdea("2026.2.3")
 ```
 
 See [Target Versions][docs:target-version] for more information.
