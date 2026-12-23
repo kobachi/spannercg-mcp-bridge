@@ -67,16 +67,87 @@ class ExploreToolsProvider : McpToolsProvider {
 				val properties = Json.parseToJsonElement(
 					def.getValue("inputSchema").jsonObject.getValue("properties").toString()
 				).jsonObject
-				return McpToolDescriptor(
-					McpRouter.TOOL, "SpannerCG", def.getValue("description").jsonPrimitive.content,
-					McpToolCategory("SpannerCG", owner, isExperimental = false, alwaysIncluded = true), "$owner.${McpRouter.TOOL}",
-					McpToolSchema(
+				val category = newCategory(owner)
+				return newDescriptor(
+					name = McpRouter.TOOL,
+					title = "SpannerCG",
+					description = def.getValue("description").jsonPrimitive.content,
+					category = category,
+					fullyQualifiedName = "$owner.${McpRouter.TOOL}",
+					inputSchema = McpToolSchema(
 						properties,
 						setOf("query"),
 						emptyMap(),
 						"definitions"
-					), null, null
+					),
 				)
+			}
+
+			/**
+			 * Creates an MCP tool category through the runtime API.
+			 *
+			 * @param owner fully qualified name of the tool provider
+			 * @return runtime-compatible MCP tool category
+			 */
+			private fun newCategory(owner: String): McpToolCategory {
+				val categoryClass = Class.forName(McpToolCategory::class.java.name)
+				val constructor = categoryClass.constructors.singleOrNull { candidate ->
+					val parameterTypes = candidate.parameterTypes
+					parameterTypes.size == 4 &&
+						parameterTypes[0] == String::class.java &&
+						parameterTypes[1] == String::class.java &&
+						parameterTypes[2] == Boolean::class.javaPrimitiveType &&
+						parameterTypes[3] == Boolean::class.javaPrimitiveType
+				} ?: error("McpToolCategory constructor is unavailable")
+				return constructor.newInstance(
+					"SpannerCG",
+					owner,
+					false,
+					true,
+				) as McpToolCategory
+			}
+
+			/**
+			 * Creates an MCP tool descriptor through the runtime API.
+			 *
+			 * @param name MCP tool name
+			 * @param title MCP tool title
+			 * @param description MCP tool description
+			 * @param category MCP tool category
+			 * @param fullyQualifiedName fully qualified MCP tool name
+			 * @param inputSchema MCP input schema
+			 * @return runtime-compatible MCP tool descriptor
+			 */
+			private fun newDescriptor(
+				name: String,
+				title: String,
+				description: String,
+				category: McpToolCategory,
+				fullyQualifiedName: String,
+				inputSchema: McpToolSchema,
+			): McpToolDescriptor {
+				val descriptorClass = Class.forName(McpToolDescriptor::class.java.name)
+				val constructor = descriptorClass.constructors.singleOrNull { candidate ->
+					val parameterTypes = candidate.parameterTypes
+					parameterTypes.size == 8 &&
+						parameterTypes[0] == String::class.java &&
+						parameterTypes[1] == String::class.java &&
+						parameterTypes[2] == String::class.java &&
+						parameterTypes[3] == McpToolCategory::class.java &&
+						parameterTypes[4] == String::class.java &&
+						parameterTypes[5] == McpToolSchema::class.java &&
+						parameterTypes[6] == McpToolSchema::class.java
+				} ?: error("McpToolDescriptor constructor is unavailable")
+				return constructor.newInstance(
+					name,
+					title,
+					description,
+					category,
+					fullyQualifiedName,
+					inputSchema,
+					null,
+					null,
+				) as McpToolDescriptor
 			}
 
 			/** Executes the bridge request and converts its result to an MCP result. */

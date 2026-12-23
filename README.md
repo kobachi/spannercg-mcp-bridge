@@ -14,6 +14,8 @@ once. The plugin uses a local SQLite index and does not bundle SpannerCG.
 
 The plugin is developed against the 2026.2.3 platform using the
 `intellijIdea("2026.2.3")` target provided by the IntelliJ Platform Gradle Plugin.
+Its MCP descriptor construction uses runtime reflection to support both 2026.2 and
+2026.3 MCP APIs from a single plugin binary.
 The IntelliJ Platform Gradle Plugin provides separate target helpers for products such
 as Android Studio, but this project does not explicitly target or verify those products.
 
